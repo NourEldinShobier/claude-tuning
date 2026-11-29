@@ -31,12 +31,6 @@ Setting the API keys is the only step you do yourself.
 
 ## What you get
 
-**Works right after install:**
-
-| Part | What it does | Result |
-|---|---|---|
-| **Model routing** (Jev) | Moves hard coding subagent tasks to Opus. Never downgrades, never overrides a model Claude chose. | 14 of 14 test tasks right |
-
 **Added by `/claude-tuning:tune`:**
 
 | Part | What it does |
@@ -50,7 +44,7 @@ Setting the API keys is the only step you do yourself.
 | [smart-jev-compact](https://github.com/NourEldinShobier/smart-jev-compact) (Jev) | Compaction that keeps chosen messages word for word, and compacts on its own at a finished checkpoint, not mid-task. Confirm once with `/compact-adviser auto` |
 | [quicksilver](https://github.com/UditAkhourii/quicksilver) (Jev) | Jev picks the files, log lines or items that matter, so Claude reads only those |
 | [toolgate](https://github.com/NourEldinShobier/toolgate) (Jev) | Stops tool calls that follow prompt-injected instructions; everything else runs |
-| Settings | 700k auto-compact window, function hooks on (for compaction), the code-graph and rtk hooks, and auto-update for claude-tuning and stash |
+| Settings | 700k auto-compact window (only if you have none set), function hooks on (for compaction), the code-graph and rtk hooks, and auto-update for claude-tuning and stash |
 
 Your existing settings are kept. Backups: `settings.json.bak`, `CLAUDE.md.bak`.
 
@@ -58,7 +52,6 @@ Your existing settings are kept. Backups: `settings.json.bak`, `CLAUDE.md.bak`.
 
 Everything still works:
 
-- Model routing turns off.
 - Compaction falls back to Claude Code's own; the adviser and quicksilver stay idle.
 
 ## Key from a command (optional)
@@ -78,6 +71,7 @@ The command is used only when `TYPESAFE_API_KEY` is unset or empty. It is split 
 |---|---|
 | `--only=rtk,stash` | Installs only these |
 | `--no-rules` | Leaves your CLAUDE.md alone |
+| `--update-rules` | Replaces an existing tool rules block, including edits made inside it. Without it, the block is kept |
 
 Running setup twice is safe. The second run changes nothing.
 
@@ -110,7 +104,7 @@ Gains for stash were measured in this repo. Gains for the other tools come from 
 
 | Service | Used by |
 |---|---|
-| [TypeSafe Jev](https://typesafe.ai) | Model routing, compaction, quicksilver, toolgate |
+| [TypeSafe Jev](https://typesafe.ai) | Compaction, quicksilver, toolgate |
 
 **Runtime:** [Bun](https://bun.sh) runs this code. Only Bun's built-ins are used: SQLite, fetch and spawn.
 
@@ -131,10 +125,7 @@ To update one:
 bun install
 bun test                 # unit tests, no network
 bun run typecheck
-bun test/eval-route.ts   # live model-routing check
 ```
-
-Debug output: set `ROUTE_MODEL_DEBUG=1`.
 
 
 ## Credits

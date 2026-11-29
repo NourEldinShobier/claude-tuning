@@ -9,7 +9,7 @@
     {
       "name": "claude-tuning",
       "source": "./",
-      "description": "Jev model routing, plus the setup command that installs the whole token-saving set"
+      "description": "The setup command that installs the whole token-saving set"
     },
     {
       "name": "stash",

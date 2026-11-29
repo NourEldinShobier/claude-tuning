@@ -2,22 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { eligible, isComplex } from '../src/route-model';
-
-describe('model routing', () => {
-  test('never overrides an explicit model or read-only agent types', () => {
-    expect(eligible({ prompt: 'x', model: 'sonnet' })).toBe(false);
-    expect(eligible({ prompt: 'x', subagent_type: 'Explore' })).toBe(false);
-    expect(eligible({ prompt: 'refactor auth', subagent_type: 'general-purpose' })).toBe(true);
-  });
-
-  test('upgrades only when complex and not mechanical', () => {
-    expect(isComplex(0.9, 0.2)).toBe(true);
-    expect(isComplex(0.26, 0.43)).toBe(false);
-    expect(isComplex(0.9, 0.95)).toBe(false);
-  });
-});
-
 import { desired, merge, withRules, type Settings } from '../src/settings';
 import { UPSTREAMS, plugins } from '../src/upstreams';
 import { isBehind, tagVersion } from '../src/check-upstreams';
@@ -56,7 +40,9 @@ describe('settings merge', () => {
     expect(once.startsWith('# My rules')).toBe(true);
     expect(once).toContain('v1 rules');
     expect(withRules(once, 'v1 rules')).toBe(once);
-    const twice = withRules(once + '\n## After\n', 'v2 rules');
+    // An existing block, possibly edited by hand, stays unless an update is asked for.
+    expect(withRules(once, 'v2 rules')).toBe(once);
+    const twice = withRules(once + '\n## After\n', 'v2 rules', true);
     expect(twice).toContain('v2 rules');
     expect(twice).not.toContain('v1 rules');
     expect(twice).toContain('## After');
@@ -80,6 +66,11 @@ describe('settings merge', () => {
     expect(merge(next, want).changes).toEqual([]);
   });
 
+  test('an auto-compact window you set is kept; an unset one gets ours', () => {
+    expect(merge({ autoCompactWindow: 500_000 }, want).next.autoCompactWindow).toBe(500_000);
+    expect(merge({}, want).next.autoCompactWindow).toBe(700_000);
+  });
+
   test('hooks for a tool that is not installed are not written', () => {
     expect(Object.keys(desired({ codebaseMemory: false }).hooks ?? {})).toEqual([]);
   });
@@ -96,13 +87,6 @@ describe('upstreams', () => {
     }
     expect(plugins().map((u) => u.id)).toContain('ponytail');
     expect(UPSTREAMS.some((u) => u.id === 'context7')).toBe(false);
-  });
-
-  test('every script hooks.json wires exists', async () => {
-    const { existsSync, readFileSync } = await import('node:fs');
-    const paths = [...readFileSync('hooks/hooks.json', 'utf8').matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([\w./-]+)/g)].map((m) => m[1]!);
-    expect(paths).toEqual(['src/route-model.ts']);
-    for (const p of paths) expect(existsSync(p)).toBe(true);
   });
 
   test('rtk compresses shell output; stash is installed from its own repo; squeeze and context-mode are gone', () => {

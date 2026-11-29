@@ -83,8 +83,9 @@ export function merge(current: Settings, want: Settings): { next: Settings; chan
     next.extraKnownMarketplaces = markets;
   }
 
-  if (want.autoCompactWindow && current.autoCompactWindow !== want.autoCompactWindow) {
-    changes.push(`autoCompactWindow: ${current.autoCompactWindow ?? 'unset'} -> ${want.autoCompactWindow}`);
+  // A window you chose yourself stays; ours is only a default.
+  if (want.autoCompactWindow && current.autoCompactWindow === undefined) {
+    changes.push(`autoCompactWindow: unset -> ${want.autoCompactWindow}`);
     next.autoCompactWindow = want.autoCompactWindow;
   }
 
@@ -120,12 +121,12 @@ export const claudeMdPath = () => join(configDir(), 'CLAUDE.md');
 const START = '<!-- claude-tuning:start -->';
 const END = '<!-- claude-tuning:end -->';
 
-/** CLAUDE.md with our rules block added, or replaced in place if an earlier version is there. Everything else is kept. */
-export function withRules(current: string, rules: string): string {
+/** CLAUDE.md with our rules block added. A block already there may hold your own edits, so it is replaced only with `update`. */
+export function withRules(current: string, rules: string, update = false): string {
   const block = `${START}\n${rules.trim()}\n${END}`;
   const s = current.indexOf(START);
   const e = current.indexOf(END);
-  if (s >= 0 && e > s) return current.slice(0, s) + block + current.slice(e + END.length);
+  if (s >= 0 && e > s) return !update ? current : current.slice(0, s) + block + current.slice(e + END.length);
   return current.trim() ? `${current.trimEnd()}\n\n${block}\n` : `${block}\n`;
 }
 

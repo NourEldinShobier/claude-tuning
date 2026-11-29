@@ -180,11 +180,13 @@ async function main() {
   // 5. Tool rules in CLAUDE.md, between markers so later runs replace only our block.
   const mdPath = claudeMdPath();
   const md = existsSync(mdPath) ? readFileSync(mdPath, 'utf8') : '';
-  const mdNext = withRules(md, readFileSync(`${import.meta.dir}/../rules.md`, 'utf8'));
+  const rules = readFileSync(`${import.meta.dir}/../rules.md`, 'utf8');
+  const mdNext = withRules(md, rules, process.argv.includes('--update-rules'));
   out(`\n${bold('CLAUDE.md')} (${mdPath})`);
   if (process.argv.includes('--no-rules')) out('  skipped (--no-rules)');
-  else if (mdNext === md) out('  tool rules already current');
-  else if (!APPLY) out('  would add the tool rules block');
+  else if (mdNext === md)
+    out(withRules(md, rules, true) === md ? '  tool rules already current' : '  your tool rules block differs from ours; kept (--update-rules replaces it)');
+  else if (!APPLY) out('  would write the tool rules block');
   else {
     if (md) copyFileSync(mdPath, `${mdPath}.bak`);
     writeFileSync(mdPath, mdNext);
@@ -193,7 +195,7 @@ async function main() {
 
   // 6. Keys, presence only.
   out(`\n${bold('API keys')}`);
-  out(`  TYPESAFE_API_KEY  ${process.env.TYPESAFE_API_KEY ? 'set' : process.env.TYPESAFE_API_KEY_COMMAND ? 'read from TYPESAFE_API_KEY_COMMAND' : 'not set — optional; turns on the Jev parts: model routing, compaction, ranking, quicksilver, toolgate. It can also come from a command: set TYPESAFE_API_KEY_COMMAND'}`);
+  out(`  TYPESAFE_API_KEY  ${process.env.TYPESAFE_API_KEY ? 'set' : process.env.TYPESAFE_API_KEY_COMMAND ? 'read from TYPESAFE_API_KEY_COMMAND' : 'not set — optional; turns on the Jev parts: compaction, ranking, quicksilver, toolgate. It can also come from a command: set TYPESAFE_API_KEY_COMMAND'}`);
 
   out(`\n${UPSTREAMS.length} upstreams pinned; see UPSTREAMS.md. Restart Claude Code when this finishes.`);
   if (!APPLY) out('Nothing was changed. Run: bun run setup --apply');

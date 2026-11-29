@@ -25,6 +25,7 @@ The user ran this to have everything set up without doing anything themselves. R
 | Preview without changing anything | `bun ${CLAUDE_PLUGIN_ROOT}/src/setup.ts` |
 | Only some tools | `bun ${CLAUDE_PLUGIN_ROOT}/src/setup.ts --apply --only=rtk,stash` |
 | Leave CLAUDE.md alone | add `--no-rules` |
+| Replace an existing tool rules block (drops edits made inside it) | add `--update-rules` |
 | Upstream releases since our pins | `bun ${CLAUDE_PLUGIN_ROOT}/src/check-upstreams.ts` |
 
 If the user's CLAUDE.md already states the tool rules in its own words, add `--no-rules` so they don't appear twice.
