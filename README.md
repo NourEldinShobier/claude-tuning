@@ -77,7 +77,7 @@ Running setup twice is safe. The second run changes nothing.
 
 ## Disable what you do not use
 
-`/claude-tuning:prune` lists plugins and MCP servers with no use in the last 15 days of actual work. It changes nothing until you ask it to disable them, never removes anything, and turns one back on only when you ask (`on <name>`). `keep <name>` protects one. Plugins with hooks are kept. It counts tool calls, skill runs, typed commands and agent types in your local logs, so use through a shell command alone is not seen, and plugins synced from claude.ai are left to your account.
+`/claude-tuning:prune` lists plugins and MCP servers with no use in the last 15 days of actual work. It changes nothing until you ask it to disable them, never removes anything, and turns one back on only when you ask (`on <name>`). `keep <name>` protects one. Once a week a session start makes this report in the background and the next one shows it; the hook never disables anything. Plugins with hooks are kept. It counts tool calls, skill runs, typed commands and agent types in your local logs, so use through a shell command alone is not seen, and plugins synced from claude.ai are left to your account.
 
 ## Turn things off
 

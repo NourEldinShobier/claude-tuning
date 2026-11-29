@@ -7,7 +7,9 @@
  *   bun src/prune.ts --apply         disable it
  *   bun src/prune.ts on <name>       turn it back on
  *   bun src/prune.ts keep <name>     never disable it
+ *   bun src/prune.ts weekly          SessionStart hook: reports once a week, never disables
  */
+import { spawn } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -179,9 +181,46 @@ export function enable(name: string, today: string): string {
   return id;
 }
 
+// ---- weekly report ----
+
+export type Report = { at: number; stale: string[]; shown?: boolean };
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+const reportPath = () => join(configDir(), 'claude-tuning-prune-report.json');
+
+/** What a session start does with the last report: a line to show once, and whether to make a new one. */
+export function weekly(report: Report | undefined, now: number, canShow: boolean): { message?: string; save?: Report; refresh: boolean } {
+  const refresh = !report || now - report.at >= WEEK_MS;
+  if (!report?.stale.length || report.shown || !canShow) return { refresh };
+  const message = `Weekly cleanup report: unused for ${IDLE_DAYS} working days: ${report.stale.join(', ')}. Nothing was disabled. Run /claude-tuning:prune to see the report or disable them.`;
+  return { message, save: { ...report, shown: true }, refresh };
+}
+
+function runWeekly() {
+  const saved = readJson(reportPath());
+  // Headless runs would use up the one showing without anybody seeing it.
+  const canShow = ['cli', 'claude-desktop'].includes(process.env.CLAUDE_CODE_ENTRYPOINT ?? '');
+  const now = Date.now();
+  const { message, save, refresh } = weekly(saved.at ? saved : undefined, now, canShow);
+  if (save) writeFileSync(reportPath(), JSON.stringify(save));
+  if (refresh) {
+    // Reading the logs takes a minute or more, so it runs detached. Stamping first stops a second session starting it too.
+    writeFileSync(reportPath(), JSON.stringify({ stale: [], ...saved, ...save, at: now }));
+    spawn(process.execPath, [import.meta.path, 'refresh'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  }
+  if (message) console.log(JSON.stringify({ systemMessage: message }));
+}
+
+const currentVerdicts = async (usage: Usage) => plan(enabledItems(listConnectors()), usage, loadState());
+
 async function main() {
   const [cmd, name] = process.argv.slice(2);
   const today = new Date().toISOString().slice(0, 10);
+  if (cmd === 'weekly') return runWeekly();
+  if (cmd === 'refresh') {
+    const stale = (await currentVerdicts(await readUsage())).filter((v) => v.disable).map((v) => short(v.id));
+    writeFileSync(reportPath(), JSON.stringify({ at: Date.now(), stale } satisfies Report));
+    return;
+  }
   if (cmd === 'on' && name) {
     console.log(`Turned on ${enable(name, today)}. Run /reload-plugins for a plugin; restart Claude Code for an MCP server or connector.`);
     return;
@@ -197,7 +236,7 @@ async function main() {
   }
   if (cmd && cmd !== '--apply') throw new Error('use: prune.ts [--apply] | on <name> | keep <name>');
   const usage = await readUsage();
-  const verdicts = plan(enabledItems(listConnectors()), usage, loadState());
+  const verdicts = await currentVerdicts(usage);
   const stale = verdicts.filter((v) => v.disable);
   const kept = verdicts.filter((v) => !v.disable);
   console.log(`${usage.activeDays.length} working days found in the logs. Limit: ${IDLE_DAYS} idle working days.\n`);

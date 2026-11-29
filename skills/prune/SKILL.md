@@ -12,4 +12,6 @@ Run `bun ${CLAUDE_PLUGIN_ROOT}/src/prune.ts` and show its report. It changes not
 | Something back on | `on <name>` |
 | Never disable something | `keep <name>` |
 
+A weekly SessionStart hook makes the same report in the background and shows it once. It never disables.
+
 Turn an item on only when the user asks for it. Pass on whether they need `/reload-plugins` or a restart.

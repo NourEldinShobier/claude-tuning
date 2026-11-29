@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { disable, enable, keysOf, plan, readUsage, type Item } from '../src/prune';
+import { disable, enable, keysOf, plan, readUsage, weekly, type Item } from '../src/prune';
 
 const dir = mkdtempSync(join(tmpdir(), 'prune-'));
 const before = process.env.CLAUDE_CONFIG_DIR;
@@ -56,4 +56,16 @@ test('disable then turn back on restores the settings', () => {
   expect(enable('a', '2026-10-05')).toBe('a@m');
   expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ ...start, deniedMcpServers: [] });
   expect(() => enable('nope', '2026-10-05')).toThrow('nothing disabled is called "nope"');
+});
+
+test('a session start shows a report once and asks for a new one after a week', () => {
+  const day = 24 * 3600 * 1000;
+  const report = { at: 0, stale: ['typesafe'] };
+  expect(weekly(undefined, day, true)).toEqual({ refresh: true });
+  const first = weekly(report, day, true);
+  expect(first.message).toContain('typesafe. Nothing was disabled.');
+  expect(first.refresh).toBe(false);
+  expect(weekly(first.save, 2 * day, true)).toEqual({ refresh: false });
+  expect(weekly(report, day, false)).toEqual({ refresh: false });
+  expect(weekly({ at: 0, stale: [] }, 7 * day, true)).toEqual({ refresh: true });
 });
