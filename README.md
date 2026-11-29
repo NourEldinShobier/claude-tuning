@@ -79,6 +79,8 @@ Running setup twice is safe. The second run changes nothing.
 
 `/claude-tuning:prune` lists plugins and MCP servers with no use in the last 15 days of actual work. It changes nothing until you ask it to disable them, never removes anything, and turns one back on only when you ask (`on <name>`). `keep <name>` protects one. Once a week a session start makes this report in the background and the next one shows it; the hook never disables anything. Plugins with hooks are kept. It counts tool calls, skill runs, typed commands and agent types in your local logs, so use through a shell command alone is not seen, and plugins synced from claude.ai are left to your account.
 
+The same weekly run checks the session logs with no model calls and adds a line only when something got worse: sessions start above 55k (terminal) or 75k (desktop), tool output per request or weighted tokens per session jumped week over week, or rollover did not run above 350k. `bun src/health.ts` prints the numbers. Ideas already tried and dropped are in [REJECTED.md](REJECTED.md).
+
 ## Turn things off
 
 | To turn off | Do this |

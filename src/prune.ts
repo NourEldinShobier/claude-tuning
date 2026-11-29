@@ -14,6 +14,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync, c
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { readSessions, warnings } from './health';
 import { configDir, settingsPath } from './settings';
 
 export const IDLE_DAYS = 15;
@@ -183,15 +184,19 @@ export function enable(name: string, today: string): string {
 
 // ---- weekly report ----
 
-export type Report = { at: number; stale: string[]; shown?: boolean };
+export type Report = { at: number; stale: string[]; health?: string[]; shown?: boolean };
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 const reportPath = () => join(configDir(), 'claude-tuning-prune-report.json');
 
 /** What a session start does with the last report: a line to show once, and whether to make a new one. */
 export function weekly(report: Report | undefined, now: number, canShow: boolean): { message?: string; save?: Report; refresh: boolean } {
   const refresh = !report || now - report.at >= WEEK_MS;
-  if (!report?.stale.length || report.shown || !canShow) return { refresh };
-  const message = `Weekly cleanup report: unused for ${IDLE_DAYS} working days: ${report.stale.join(', ')}. Nothing was disabled. Run /claude-tuning:prune to see the report or disable them.`;
+  const health = report?.health ?? [];
+  if (!report || (!report.stale.length && !health.length) || report.shown || !canShow) return { refresh };
+  const message = [
+    report.stale.length && `Weekly cleanup report: unused for ${IDLE_DAYS} working days: ${report.stale.join(', ')}. Nothing was disabled. Run /claude-tuning:prune to see the report or disable them.`,
+    health.length && `Weekly token check: ${health.join('; ')}. Run bun src/health.ts in claude-tuning for the numbers.`,
+  ].filter(Boolean).join('\n');
   return { message, save: { ...report, shown: true }, refresh };
 }
 
@@ -218,7 +223,8 @@ async function main() {
   if (cmd === 'weekly') return runWeekly();
   if (cmd === 'refresh') {
     const stale = (await currentVerdicts(await readUsage())).filter((v) => v.disable).map((v) => short(v.id));
-    writeFileSync(reportPath(), JSON.stringify({ at: Date.now(), stale } satisfies Report));
+    const health = warnings(await readSessions(), Date.now());
+    writeFileSync(reportPath(), JSON.stringify({ at: Date.now(), stale, health } satisfies Report));
     return;
   }
   if (cmd === 'on' && name) {
