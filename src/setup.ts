@@ -51,6 +51,13 @@ export async function hasBin(bin: string): Promise<boolean> {
 
 export const isInstalled = async (u: Upstream) => (u.path ? existsSync(join(homedir(), u.path, 'SKILL.md')) : hasBin(u.bin!));
 
+/** Why setup leaves an optional tool out, or undefined when it should be handled like any other. */
+export async function skipReason(u: Upstream, pluginIds: Set<string>, available: (command: string) => Promise<boolean> = has): Promise<string | undefined> {
+  if (u.forPlugin && !pluginIds.has(u.forPlugin)) return `only used by the ${u.forPlugin.split('@')[0]} plugin, which is not installed`;
+  if (u.needs && !(await available(u.needs))) return `${u.needs} not found; install it, then run setup again`;
+  return undefined;
+}
+
 /** [major, minor, patch] of the first X.Y.Z a command prints; [0] when the command is missing. */
 export async function versionOf(cmd: string[]): Promise<number[]> {
   const { ok, output } = await run(cmd);
@@ -142,6 +149,11 @@ async function main() {
     }
     if (await isInstalled(u)) {
       out(`  ${u.id.padEnd(20)} already installed`);
+      continue;
+    }
+    const skip = await skipReason(u, already);
+    if (skip) {
+      out(`  ${u.id.padEnd(20)} skipped: ${skip}`);
       continue;
     }
     if (!APPLY) {

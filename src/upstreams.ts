@@ -29,6 +29,10 @@ export interface Upstream {
   config?: Record<string, string>;
   /** Executable name; setup treats the tool as installed when it runs. */
   bin?: string;
+  /** Plugin id this tool only serves; setup leaves the tool out unless that plugin is installed. */
+  forPlugin?: string;
+  /** Package manager the install command runs; setup skips the tool when it is missing. */
+  needs?: 'npm' | 'cargo';
   /** For `kind: 'skill'`: folder under the home directory; installed when its SKILL.md exists. */
   path?: string;
 }
@@ -36,6 +40,9 @@ export interface Upstream {
 const TOOLGATE = 'eb57dc7e228323411cd29eb2ad46932fcd8b565b';
 /** The GitHub tarball, not a git dependency: npm's git install can leave a dangling symlink in node_modules. The fork ships dist/, so no build scripts run. */
 const toolgateNpm = `npm install -g https://codeload.github.com/NourEldinShobier/toolgate/tar.gz/${TOOLGATE}`;
+
+const DEEPSEEK_SEARCH = 'deepseek-search@deepseek-search';
+const everywhere = (command: string): Record<Platform, string> => ({ darwin: command, linux: command, win32: command });
 
 export const UPSTREAMS: Upstream[] = [
   {
@@ -144,6 +151,35 @@ export const UPSTREAMS: Upstream[] = [
       win32: `${toolgateNpm}; if ($?) { $d = Join-Path $env:USERPROFILE '.toolgate'; New-Item -ItemType Directory -Force $d | Out-Null; $p = Join-Path $d 'toolgate.yaml'; if (-not (Test-Path $p)) { Copy-Item (Join-Path (npm root -g) '@riskaverse/toolgate/examples/injection-only.yaml') $p }; toolgate install }`,
     },
     bin: 'toolgate',
+  },
+  {
+    id: 'donsetch',
+    repo: 'dondai44423/donsetch',
+    license: 'AGPL-3.0',
+    kind: 'cli',
+    version: '5.8.0',
+    why: 'Local web search that deepseek-search 0.2.0+ tries before the DeepSeek API. Installed only when the deepseek-search plugin is.',
+    // The first run downloads the program itself.
+    install: {
+      darwin: 'npm install -g donsetch@5.8.0 && donsetch --version',
+      linux: 'npm install -g donsetch@5.8.0 && donsetch --version',
+      win32: 'npm install -g donsetch@5.8.0; if ($?) { donsetch --version }',
+    },
+    bin: 'donsetch',
+    forPlugin: DEEPSEEK_SEARCH,
+    needs: 'npm',
+  },
+  {
+    id: 'firecrawl-local',
+    repo: 'firecrawl/firecrawl',
+    license: 'AGPL-3.0',
+    kind: 'cli',
+    version: '0.1.1',
+    why: 'Local page reading that deepseek-search 0.2.0+ tries before the DeepSeek API. Installed only when the deepseek-search plugin is; cargo builds it, which takes minutes.',
+    install: everywhere('cargo install firecrawl-local --version 0.1.1 --locked'),
+    bin: 'firecrawl-local',
+    forPlugin: DEEPSEEK_SEARCH,
+    needs: 'cargo',
   },
 ];
 

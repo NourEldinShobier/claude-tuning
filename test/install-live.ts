@@ -9,7 +9,8 @@ import { tools, type Platform } from '../src/upstreams';
 let failed = 0;
 for (const u of tools()) {
   const cmd = u.install?.[process.platform as Platform];
-  const skip = !cmd ? 'not on this platform' : (await isInstalled(u)) ? 'already installed' : '';
+  // Tools for a plugin this setup does not install (and a minutes-long cargo build) are not run here.
+  const skip = !cmd ? 'not on this platform' : u.forPlugin ? `optional, for ${u.forPlugin}` : (await isInstalled(u)) ? 'already installed' : '';
   if (skip) {
     console.log(`${u.id}: skipped, ${skip}`);
     continue;

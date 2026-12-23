@@ -44,6 +44,7 @@ Setting the API keys is the only step you do yourself.
 | [smart-jev-compact](https://github.com/NourEldinShobier/smart-jev-compact) (Jev) | Compaction that keeps chosen messages word for word, and compacts on its own at a finished checkpoint, not mid-task. Confirm once with `/compact-adviser auto` |
 | [quicksilver](https://github.com/UditAkhourii/quicksilver) (Jev) | Jev picks the files, log lines or items that matter, so Claude reads only those |
 | [toolgate](https://github.com/NourEldinShobier/toolgate) (Jev) | Stops tool calls that follow prompt-injected instructions; everything else runs |
+| [DonSeTch](https://github.com/dondai44423/donsetch) and [Firecrawl Local](https://github.com/firecrawl/firecrawl) | Only if you have the [deepseek-search](https://github.com/NourEldinShobier/deepseek-search) plugin: local search and page reading that its 0.2.0+ tries before the DeepSeek API. Need npm and cargo; a missing one is skipped. The cargo build takes several minutes |
 | Settings | 700k auto-compact window (only if you have none set), function hooks on (for compaction), the code-graph and rtk hooks, and auto-update for claude-tuning and stash |
 
 Your existing settings are kept. Backups: `settings.json.bak`, `CLAUDE.md.bak`.

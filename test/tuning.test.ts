@@ -143,6 +143,17 @@ describe('tool install', () => {
     expect(await isInstalled({ id: 'x', repo: 'a/b', license: 'MIT', kind: 'skill', version: '1', why: '', path: '.claude/skills/__none__' })).toBe(false);
   });
 
+  test('local search tools install only beside deepseek-search, and only with their package manager', async () => {
+    const { skipReason } = await import('../src/setup');
+    const plugin = new Set(['deepseek-search@deepseek-search']);
+    for (const id of ['donsetch', 'firecrawl-local']) {
+      const u = tools().find((t) => t.id === id)!;
+      expect(await skipReason(u, new Set(), async () => true)).toContain('not installed');
+      expect(await skipReason(u, plugin, async () => false)).toContain(`${u.needs} not found`);
+      expect(await skipReason(u, plugin, async () => true)).toBeUndefined();
+    }
+  });
+
   test('toolgate installs the injection-only policy only when none exists, then its hooks', () => {
     const u = tools().find((t) => t.id === 'toolgate')!;
     expect(u.install!.linux).toContain('[ -f ~/.toolgate/toolgate.yaml ] || cp');

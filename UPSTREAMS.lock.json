@@ -54,5 +54,19 @@
     "commit": "eb57dc7e228323411cd29eb2ad46932fcd8b565b",
     "license": "MIT",
     "ours": "Fork of RiskAverseTech/toolgate (see its UPSTREAM.lock.json): built-in risk questions can be turned off, dist/ is committed so it installs from GitHub, and the doctor works on Windows. Setup installs the injection-only policy (when ~/.toolgate/toolgate.yaml is missing) and its Claude Code hooks."
+  },
+  "donsetch": {
+    "repo": "https://github.com/dondai44423/donsetch",
+    "version": "5.8.0",
+    "commit": null,
+    "license": "AGPL-3.0",
+    "ours": null
+  },
+  "firecrawl-local": {
+    "repo": "https://github.com/firecrawl/firecrawl",
+    "version": "0.1.1",
+    "commit": null,
+    "license": "AGPL-3.0",
+    "ours": null
   }
 }
